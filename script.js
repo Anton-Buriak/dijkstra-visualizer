@@ -823,6 +823,9 @@ const tourSteps = [
   }
 ];
 
+const tourOverlay = document.getElementById("tourOverlay");
+document.body.append(tourOverlay);
+
 let tourIndex = 0;
 let tourTarget = null;
 

@@ -814,7 +814,7 @@ dialog::backdrop {
 
 .tour-overlay {
   position: fixed;
-  z-index: 100;
+  z-index: 2147483646;
   inset: 0;
   pointer-events: none;
   background: rgba(3, 5, 7, 0.42);
@@ -822,7 +822,7 @@ dialog::backdrop {
 
 .tour-card {
   position: fixed;
-  z-index: 101;
+  z-index: 2147483647;
   right: 24px;
   bottom: 24px;
   left: auto;
@@ -850,7 +850,7 @@ dialog::backdrop {
 
 .tour-target {
   position: relative;
-  z-index: 99;
+  z-index: auto;
   outline: 3px solid #F5C542;
   outline-offset: 5px;
 }
