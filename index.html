@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0B0E11">
+  <title>Алгоритм Дейкстри</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="header-kicker">Інтерактивна симуляція графів</p>
+      <h1>Алгоритм Дейкстри<span>.</span></h1>
+    </div>
+    <div class="header-actions">
+      <button id="tourButton" class="theory-button" type="button">Автоінструкція</button>
+      <button id="theoryButton" class="theory-button" type="button">Інструкція <span>?</span></button>
+    </div>
+  </header>
+
+  <main>
+    <section class="simulator" aria-label="Симулятор алгоритму Дейкстри">
+      <div class="canvas-card">
+        <div id="canvasStatus" class="canvas-status"><i></i><span>ГОТОВО ДО ЗАПУСКУ</span></div>
+
+        <svg id="graphCanvas" viewBox="0 0 900 600" role="img" aria-label="Полотно графа">
+          <g id="sceneLayer"></g>
+          <g id="edgesLayer"></g>
+          <g id="nodesLayer"></g>
+        </svg>
+
+        <div class="canvas-empty" id="canvasEmpty">Оберіть приклад або режим «Конструктор».</div>
+
+        <div class="mode-switcher" aria-label="Режим симулятора">
+          <button type="button" class="active" data-view="abstract">Граф</button>
+          <button type="button" data-view="industry">Завод</button>
+          <button type="button" data-view="transport">Транспорт</button>
+          <button type="button" data-view="energy">Енергетика</button>
+          <button type="button" data-view="builder">Редактор</button>
+        </div>
+
+        <div class="canvas-tools">
+          <button id="nextStep" class="yellow-button" type="button">Наступний крок</button>
+          <button id="autoplayButton" class="tool-button" type="button">Автопрогравання</button>
+        </div>
+      </div>
+
+      <aside class="control-card" aria-label="Керування та результати">
+        <section class="control-section">
+          <h2>Маршрут</h2>
+          <label for="startNode">Початкова вершина</label>
+          <select id="startNode" class="field"></select>
+          <label for="endNode">Кінцева вершина</label>
+          <select id="endNode" class="field"></select>
+        </section>
+
+        <section class="control-section">
+          <h2>Запропоновані сценарії</h2>
+          <button class="scenario-button" type="button" data-scenario="simple">Простий приклад</button>
+          <button class="scenario-button" type="button" data-scenario="relaxation">Обхідний шлях</button>
+          <button class="scenario-button" type="button" data-scenario="industry">Промислова мережа</button>
+          <button class="scenario-button" type="button" data-scenario="transport">Транспортний вузол</button>
+          <button class="scenario-button" type="button" data-scenario="energy">Енергосистема</button>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Поточний крок</h2>
+            <span id="stepCounter">0 / 0</span>
+          </div>
+          <p id="stepExplanation">Оберіть маршрут і натисніть «Наступний крок».</p>
+          <div class="progress-track"><span id="progressBar"></span></div>
+        </section>
+
+        <section class="control-section speed-section">
+          <div class="speed-row">
+            <label for="speedSlider">Швидкість</label>
+            <span id="speedValue">900 мс</span>
+          </div>
+          <input id="speedSlider" type="range" min="300" max="1800" step="300" value="900">
+        </section>
+
+        <section class="control-section step-buttons">
+          <button id="startOver" class="tool-button" type="button">На початок</button>
+          <button id="previousStep" class="tool-button" type="button">Назад</button>
+          <button id="resetSteps" class="tool-button" type="button">Скинути</button>
+        </section>
+
+        <section class="control-section distance-section">
+          <h2>Відстані від старту</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Вершина</th><th>Відстань</th><th>Через</th></tr></thead>
+              <tbody id="distanceTable"><tr><td colspan="3">Кроки ще не розраховані</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="control-section builder-section">
+          <h2>Конструктор графа</h2>
+          <div class="builder-buttons">
+            <button class="tool-button" type="button" data-builder="vertex">Додати точку</button>
+            <button class="tool-button" type="button" data-builder="edge">Додати ребро</button>
+            <button class="tool-button" type="button" data-builder="drag">Перемістити</button>
+            <button id="deleteSelected" class="tool-button danger" type="button" disabled>Видалити</button>
+          </div>
+          <label for="edgeWeight">Вага ребра</label>
+          <input id="edgeWeight" class="field" type="number" min="1" max="99" value="5">
+        </section>
+      </aside>
+    </section>
+
+    <dialog id="theoryDialog" class="theory-dialog">
+      <div class="dialog-header">
+        <h2>Коротка інструкція</h2>
+        <button id="closeTheory" class="dialog-close" type="button" aria-label="Закрити">×</button>
+      </div>
+      <div class="dialog-grid">
+        <section>
+          <h3>Як користуватися</h3>
+          <ol>
+            <li>Оберіть старт і фініш або завантажте готовий сценарій.</li>
+            <li>Натисніть «Наступний крок» або увімкніть автопрогравання.</li>
+            <li>Жовта вершина обирається зараз, зелена позначає остаточний шлях.</li>
+            <li>У «Конструкторі» можна додавати точки, ребра і ваги.</li>
+          </ol>
+        </section>
+        <section>
+          <h3>Правило релаксації</h3>
+          <div class="formula">d[v] = min(d[v], d[u] + w(u, v))</div>
+          <p><b>d[v]</b> — відстань до вершини.</p>
+          <p><b>d[u]</b> — відстань до поточної вершини.</p>
+          <p><b>w(u,v)</b> — вага ребра.</p>
+          <p>Складність: <b>O(V²)</b>. Ваги мають бути невід’ємними.</p>
+        </section>
+      </div>
+    </dialog>
+
+    <div id="tourOverlay" class="tour-overlay" hidden>
+      <div class="tour-card">
+        <p id="tourCount">Тур 1 / 5</p>
+        <h2 id="tourTitle">Почнімо з графа</h2>
+        <p id="tourText">Вершини й ребра показують мережу. Натисніть на точки або перемикайте режими.</p>
+        <div class="tour-actions">
+          <button id="stopTour" class="tool-button" type="button">Зупинити</button>
+          <button id="nextTour" class="yellow-button" type="button">Далі</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
