@@ -108,7 +108,7 @@ function resetAlgorithm() {
   document.getElementById("stepExplanation").textContent = "Оберіть маршрут і натисніть «Наступний крок».";
   document.getElementById("progressBar").style.width = "0%";
   document.getElementById("distanceTable").innerHTML = '<tr><td colspan="3">Кроки ще не розраховані</td></tr>';
-  setStatus("ГОТОВО ДО ЗАПУСКУ");
+  setStatus(viewMode === "builder" ? "РЕЖИМ РЕДАКТОРА" : "ГОТОВО ДО ЗАПУСКУ");
   render();
 }
 
@@ -148,7 +148,7 @@ function loadBuilder() {
   startSelect.value = "A";
   endSelect.value = "F";
   document.querySelector(".builder-section").classList.add("visible");
-  setStatus("РЕЖИМ КОНСТРУКТОРА");
+  setStatus("РЕЖИМ РЕДАКТОРА");
 }
 
 function renderSceneBackground() {
@@ -186,8 +186,8 @@ function render() {
     const to = graphNodes.find(node => node.id === edge.to);
     if (!from || !to) return;
 
-    let color = "#5D6872";
-    let width = 2;
+    let color = activeScene ? "#CBD5E1" : "#5D6872";
+    let width = activeScene ? 2.5 : 2;
     if (step?.edgeStates?.[edge.id] === "active") { color = "#F5C542"; width = 4; }
     if (step?.edgeStates?.[edge.id] === "path") { color = "#34D399"; width = 5; }
 
@@ -199,7 +199,7 @@ function render() {
 
     const mx = (from.x + to.x) / 2;
     const my = (from.y + to.y) / 2;
-    edgeLayer.appendChild(svgElement("rect", { x: mx - 14, y: my - 13, width: 28, height: 20, rx: 5, fill: "#11151A", stroke: "#303740", "data-edge-id": edge.id }));
+    edgeLayer.appendChild(svgElement("rect", { x: mx - 16, y: my - 13, width: 32, height: 20, rx: 5, fill: "#11151A", stroke: "#303740", "data-edge-id": edge.id }));
     const label = svgElement("text", { x: mx, y: my + 1, "text-anchor": "middle", fill: "#DDE3E7", "font-size": "11", "font-weight": "700", "data-edge-id": edge.id });
     label.textContent = edge.weight;
     edgeLayer.appendChild(label);
@@ -245,35 +245,66 @@ function buildSteps() {
   dijkstraSteps = [];
 
   const unit = activeScene?.unit || "ум. од.";
-  dijkstraSteps.push({ distances: { ...distances }, previous: { ...previous }, visited: [], nodeStates: { [start]: "start" }, edgeStates: {}, explanation: `Початок у «${findNode(start).label}». Відстань до старту 0 ${unit}, решта — нескінченність.` });
+  dijkstraSteps.push({
+    distances: { ...distances },
+    previous: { ...previous },
+    visited: [],
+    nodeStates: { [start]: "start" },
+    edgeStates: {},
+    explanation: `Початок у «${findNode(start).label}». Відстань до старту 0 ${unit}, решта — нескінченність.`
+  });
 
   while (visited.length < graphNodes.length) {
     let current = null, minimum = Infinity;
     graphNodes.forEach(node => {
-      if (!visited.includes(node.id) && distances[node.id] < minimum) { minimum = distances[node.id]; current = node.id; }
+      if (!visited.includes(node.id) && distances[node.id] < minimum) {
+        minimum = distances[node.id];
+        current = node.id;
+      }
     });
     if (!current) break;
 
     const nodeStates = {};
     visited.forEach(id => { nodeStates[id] = "visited"; });
     nodeStates[current] = "current";
-    dijkstraSteps.push({ distances: { ...distances }, previous: { ...previous }, visited: [...visited], nodeStates, edgeStates: {}, explanation: `Обрана вершина «${findNode(current).label}» — вона має найменшу поточну відстань ${distances[current]}.` });
+    dijkstraSteps.push({
+      distances: { ...distances },
+      previous: { ...previous },
+      visited: [...visited],
+      nodeStates,
+      edgeStates: {},
+      explanation: `Обрана вершина «${findNode(current).label}» — вона має найменшу поточну відстань ${distances[current]} ${unit}.`
+    });
 
     neighborsOf(current).forEach(neighbor => {
       if (visited.includes(neighbor.id)) return;
-      const candidate = Number((distances[current] + neighbor.weight).toFixed(1));
+      const candidate = Math.round((distances[current] + neighbor.weight) * 100) / 100;
       const edgeStates = { [neighbor.edgeId]: "active" };
       if (candidate < distances[neighbor.id]) {
         distances[neighbor.id] = candidate;
         previous[neighbor.id] = current;
-        dijkstraSteps.push({ distances: { ...distances }, previous: { ...previous }, visited: [...visited], nodeStates: { ...nodeStates, [neighbor.id]: "current" }, edgeStates, explanation: `Релаксація: шлях до «${findNode(neighbor.id).label}» покращено до ${candidate} ${unit} через «${findNode(current).label}».` });
+        dijkstraSteps.push({
+          distances: { ...distances },
+          previous: { ...previous },
+          visited: [...visited],
+          nodeStates: { ...nodeStates, [neighbor.id]: "current" },
+          edgeStates,
+          explanation: `Релаксація: шлях до «${findNode(neighbor.id).label}» покращено до ${candidate} ${unit} через «${findNode(current).label}».`
+        });
       }
     });
 
     visited.push(current);
     const visitedStates = {};
     visited.forEach(id => { visitedStates[id] = "visited"; });
-    dijkstraSteps.push({ distances: { ...distances }, previous: { ...previous }, visited: [...visited], nodeStates: visitedStates, edgeStates: {}, explanation: `«${findNode(current).label}» тепер переглянута. Кращого маршруту до неї вже не може бути за алгоритмом.` });
+    dijkstraSteps.push({
+      distances: { ...distances },
+      previous: { ...previous },
+      visited: [...visited],
+      nodeStates: visitedStates,
+      edgeStates: {},
+      explanation: `«${findNode(current).label}» тепер переглянута. Кращого маршруту до неї вже не може бути за алгоритмом.`
+    });
     if (current === end) break;
   }
 
@@ -292,7 +323,16 @@ function buildSteps() {
     const edge = graphEdges.find(item => (item.from === path[i] && item.to === path[i + 1]) || (item.to === path[i] && item.from === path[i + 1]));
     if (edge) edgeStates[edge.id] = "path";
   }
-  dijkstraSteps.push({ distances: { ...distances }, previous: { ...previous }, visited: [...visited], nodeStates, edgeStates, explanation: distances[end] === Infinity ? "Маршрут до фінішу не існує." : `Знайдено маршрут: ${path.map(findNodeLabel).join(" → ")}. Загальна вага — ${distances[end]} ${unit}.` });
+  dijkstraSteps.push({
+    distances: { ...distances },
+    previous: { ...previous },
+    visited: [...visited],
+    nodeStates,
+    edgeStates,
+    explanation: distances[end] === Infinity
+      ? "Маршрут до фінішу не існує."
+      : `Знайдено маршрут: ${path.map(findNodeLabel).join(" → ")}. Загальна вага — ${distances[end]} ${unit}.`
+  });
 
   stepIndex = 0;
   renderStep();
@@ -307,11 +347,12 @@ function renderStep() {
   if (!dijkstraSteps.length) return;
   stepIndex = Math.max(0, Math.min(stepIndex, dijkstraSteps.length - 1));
   const step = dijkstraSteps[stepIndex];
+  const unit = activeScene?.unit || "ум. од.";
   document.getElementById("stepCounter").textContent = `${stepIndex + 1} / ${dijkstraSteps.length}`;
   document.getElementById("stepExplanation").textContent = step.explanation;
   document.getElementById("progressBar").style.width = `${((stepIndex + 1) / dijkstraSteps.length) * 100}%`;
   document.getElementById("distanceTable").innerHTML = graphNodes.map(node => {
-    const distance = step.distances[node.id] === Infinity ? "∞" : `${step.distances[node.id]} ${activeScene?.unit || "ум. од."}`;
+    const distance = step.distances[node.id] === Infinity ? "∞" : `${step.distances[node.id]} ${unit}`;
     return `<tr><td>${node.label}</td><td>${distance}</td><td>${step.previous[node.id] ? findNodeLabel(step.previous[node.id]) : "—"}</td></tr>`;
   }).join("");
   render();

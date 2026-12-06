@@ -1416,6 +1416,53 @@ body {
 }
 
 @media (max-width: 620px) {
+.mode-switcher {
+  position: absolute;
+  z-index: 4;
+  left: 18px;
+  bottom: 18px;
+  transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 290px);
+  min-height: 48px;
+  height: auto;
+  border: 1px solid #30383F;
+  border-radius: 24px;
+  background: #151A1F;
+  padding: 5px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+
+.mode-switcher button {
+  min-height: 36px;
+  border: 0;
+  border-radius: 18px;
+  background: transparent;
+  color: #9EA8AE;
+  padding: 0 13px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mode-switcher button.active {
+  background: var(--yellow);
+  color: #17191A;
+  font-weight: 800;
+}
+
+@media (max-width: 900px) {
+  .canvas-card { min-height: 0; }
+  #graphCanvas { height: auto; min-height: 0; }
+
+  .mode-switcher {
+    max-width: calc(100% - 170px);
+  }
+}
+
+@media (max-width: 620px) {
   .canvas-tools {
     position: static;
     display: flex;
@@ -1428,8 +1475,10 @@ body {
     width: auto;
     max-width: calc(100% - 16px);
     min-height: 44px;
-    height: 44px;
+    height: auto;
     margin: 4px 8px 10px;
     transform: none;
+    justify-content: center;
   }
 }
+  }
